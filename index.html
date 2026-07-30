@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>College Roll Call - Next Day Attendance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #e8f5ff;
+      --surface: rgba(255, 255, 255, 0.95);
+      --card: #ffffff;
+      --border: rgba(14, 165, 233, 0.2);
+      --text: #102a43;
+      --muted: #5d7b9d;
+      --primary: #0ea5e9;
+      --primary-strong: #0284c7;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --shadow: 0 22px 50px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(180deg, #eff8ff 0%, #dbeefe 100%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    header h1 {
+      font-size: clamp(2rem, 2.5vw, 2.6rem);
+      font-weight: 700;
+      color: #0b3d91;
+      margin-bottom: 10px;
+      letter-spacing: -0.03em;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .date-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #eff6ff;
+      color: var(--primary-strong);
+      padding: 8px 16px;
+      border-radius: 999px;
+      margin-top: 14px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border: 1px solid rgba(14, 165, 233, 0.18);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .card h2 {
+      font-size: 1.2rem;
+      margin-bottom: 18px;
+      color: #0b3d91;
+      position: relative;
+      padding-bottom: 12px;
+    }
+
+    .card h2::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 52px;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8 0%, #0ea5e9 100%);
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .form-group {
+      display: grid;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #1e406d;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1px solid rgba(14, 165, 233, 0.26);
+      border-radius: 16px;
+      background: #f8fcff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      font-size: 1rem;
+    }
+
+    input::placeholder {
+      color: #8ca8c5;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.12);
+    }
+
+    .btn-group {
+      display: grid;
+      gap: 14px;
+      margin-top: 18px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 16px;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      color: #ffffff;
+      box-shadow: 0 14px 30px rgba(14, 165, 233, 0.12);
+    }
+
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .btn-yes {
+      background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+    }
+
+    .btn-no {
+      background: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%);
+    }
+
+    .message {
+      margin-top: 18px;
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 46px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      border: 1px solid transparent;
+      color: #ffffff;
+      background: rgba(14, 165, 233, 0.95);
+    }
+
+    .message.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .message.success {
+      background: #0f6b4d;
+    }
+
+    .message.error {
+      background: #d14343;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      background: #f8fcff;
+      border-radius: 18px;
+      padding: 18px;
+      text-align: center;
+      border: 1px solid rgba(14, 165, 233, 0.16);
+    }
+
+    .stat-number {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #0b3d91;
+    }
+
+    .stat-box.yes .stat-number {
+      color: #0284c7;
+    }
+
+    .stat-box.no .stat-number {
+      color: #1d4ed8;
+    }
+
+    .stat-box div:last-child {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      background: #ffffff;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(15, 23, 42, 0.04);
+    }
+
+    th, td {
+      text-align: left;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(14, 165, 233, 0.1);
+      font-size: 0.95rem;
+    }
+
+    th {
+      color: #2563eb;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+      font-size: 0.82rem;
+      background: #f8fbff;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: #f3f9ff;
+    }
+
+    .badge {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #ffffff;
+    }
+
+    .badge-yes {
+      background: #0ea5e9;
+    }
+
+    .badge-no {
+      background: #2563eb;
+    }
+
+    .hint {
+      margin-top: 12px;
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 16px;
+      }
+
+      .card {
+        padding: 20px;
+      }
+
+      .btn-group {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+
+  <!-- Firebase Modular SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    // 1. REPLACE WITH YOUR FIREBASE CONFIG
+    const firebaseConfig = {
+    apiKey: "AIzaSyCM1swZ54PUEoq3KhUJkgwFCtUuk9nGoWo",
+    authDomain: "are-u-going-tomorrow.firebaseapp.com",
+    projectId: "are-u-going-tomorrow",
+    storageBucket: "are-u-going-tomorrow.firebasestorage.app",
+    messagingSenderId: "752783441483",
+    appId: "1:752783441483:web:fe92390d36c919883f57ce"
+  };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // Helper: Get tomorrow's date string (YYYY-MM-DD)
+    function getTomorrowDateString() {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      return tomorrow.toISOString().split('T')[0];
+    }
+
+    const targetDate = getTomorrowDateString();
+    const targetDateDisplay = document.getElementById('target-date-display');
+    const actionMessage = document.getElementById('action-message');
+    const yesButton = document.getElementById('yes-button');
+    const noButton = document.getElementById('no-button');
+
+    targetDateDisplay.textContent = `Status for Tomorrow: ${targetDate}`;
+
+    function showStatusMessage(text, type = 'info') {
+      actionMessage.textContent = text;
+      actionMessage.className = `message visible ${type}`;
+      clearTimeout(window.messageTimeout);
+      window.messageTimeout = setTimeout(() => {
+        actionMessage.className = 'message';
+      }, 4200);
+    }
+
+    function setButtonsDisabled(disabled) {
+      yesButton.disabled = disabled;
+      noButton.disabled = disabled;
+    }
+
+    // Restore saved Name/USN from browser storage
+    const savedName = localStorage.getItem('student_name') || '';
+    const savedUsn = localStorage.getItem('student_usn') || '';
+    document.getElementById('name').value = savedName;
+    document.getElementById('usn').value = savedUsn;
+
+    // 2. Submit / Update Status
+    window.submitStatus = async function(status) {
+      const name = document.getElementById('name').value.trim();
+      const usn = document.getElementById('usn').value.trim().toUpperCase();
+
+      if (!name || !usn) {
+        showStatusMessage('Please enter both Name and USN.', 'error');
+        return;
+      }
+
+      setButtonsDisabled(true);
+      showStatusMessage('Saving your response...');
+
+      localStorage.setItem('student_name', name);
+      localStorage.setItem('student_usn', usn);
+
+      try {
+        const docRef = doc(db, 'attendance', targetDate, 'responses', usn);
+        await setDoc(docRef, {
+          name,
+          usn,
+          status,
+          updatedAt: new Date().toISOString()
+        });
+        showStatusMessage(status === 'YES'
+          ? 'Saved! You are marked as attending tomorrow.'
+          : 'Saved! You are marked as skipping tomorrow.',
+          'success'
+        );
+      } catch (err) {
+        console.error('Error saving status:', err);
+        showStatusMessage('Unable to save status. Please try again later.', 'error');
+      } finally {
+        setButtonsDisabled(false);
+      }
+    };
+
+    // 3. Real-time Listener (Listens to responses for tomorrow)
+    const responsesRef = collection(db, "attendance", targetDate, "responses");
+    onSnapshot(responsesRef, (snapshot) => {
+      let yesCount = 0;
+      let noCount = 0;
+      const tableBody = document.getElementById('attendance-list');
+      tableBody.innerHTML = "";
+
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        if (data.status === 'YES') yesCount++;
+        if (data.status === 'NO') noCount++;
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${data.name}</td>
+          <td>${data.usn}</td>
+          <td>
+            <span class="badge ${data.status === 'YES' ? 'badge-yes' : 'badge-no'}">
+              ${data.status === 'YES' ? '🟢 Going' : '🔴 Skipping'}
+            </span>
+          </td>
+        `;
+        tableBody.appendChild(row);
+      });
+
+      document.getElementById('count-yes').textContent = yesCount;
+      document.getElementById('count-no').textContent = noCount;
+    });
+  </script>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>College Attendance Check</h1>
+      <p>Decide whether to attend tomorrow's classes</p>
+      <div id="target-date-display" class="date-badge">Loading date...</div>
+    </header>
+
+    <!-- My Status Card -->
+    <div class="card">
+      <h2>Mark Your Status</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input type="text" id="name" placeholder="e.g. Rahul Sharma">
+        </div>
+        <div class="form-group">
+          <label for="usn">USN</label>
+          <input type="text" id="usn" placeholder="e.g. 1MS21CS001">
+        </div>
+      </div>
+      <div class="btn-group">
+        <button id="yes-button" class="btn btn-yes" onclick="submitStatus('YES')">🟢 I'm Coming</button>
+        <button id="no-button" class="btn btn-no" onclick="submitStatus('NO')">🔴 Skipping</button>
+      </div>
+      <div id="action-message" class="message"></div>
+      <p class="hint">Your choice updates instantly for tomorrow's class roll call. Your name and USN are stored only in your browser for faster check-in.</p>
+    </div>
+
+    <!-- Live Roll Call Card -->
+    <div class="card">
+      <h2>Class Status Summary</h2>
+      <div class="stats">
+        <div class="stat-box yes">
+          <div id="count-yes" class="stat-number">0</div>
+          <div>Attending</div>
+        </div>
+        <div class="stat-box no">
+          <div id="count-no" class="stat-number">0</div>
+          <div>Skipping</div>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>USN</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="attendance-list">
+          <!-- Real-time data will render here -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</body>
+</html>
