@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>College Roll Call - Next Day Attendance</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --yes: #22c55e;
+      --no: #ef4444;
+      --primary: #3b82f6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 20px; }
+    .container { width: 100%; max-width: 650px; }
+
+    header { text-align: center; margin-bottom: 24px; }
+    header h1 { font-size: 1.8rem; margin-bottom: 6px; }
+    header p { color: var(--muted); font-size: 0.95rem; }
+    .date-badge { display: inline-block; background: var(--border); padding: 4px 12px; border-radius: 20px; margin-top: 10px; font-weight: 600; font-size: 0.85rem; color: var(--primary); }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    .card h2 { font-size: 1.2rem; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    input { width: 100%; padding: 10px; background: #0f172a; border: 1px solid var(--border); border-radius: 6px; color: var(--text); outline: none; }
+    input:focus { border-color: var(--primary); }
+
+    .btn-group { display: flex; gap: 10px; margin-top: 16px; }
+    .btn { flex: 1; padding: 12px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+    .btn:hover { opacity: 0.9; }
+    .btn-yes { background: var(--yes); color: #000; }
+    .btn-no { background: var(--no); color: #fff; }
+
+    .stats { display: flex; gap: 12px; margin-bottom: 16px; }
+    .stat-box { flex: 1; background: #0f172a; border-radius: 8px; padding: 12px; text-align: center; border: 1px solid var(--border); }
+    .stat-number { font-size: 1.5rem; font-weight: bold; }
+    .stat-box.yes .stat-number { color: var(--yes); }
+    .stat-box.no .stat-number { color: var(--no); }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    th { color: var(--muted); font-weight: 600; }
+
+    .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; display: inline-block; }
+    .badge-yes { background: rgba(34, 197, 94, 0.2); color: var(--yes); }
+    .badge-no { background: rgba(239, 68, 68, 0.2); color: var(--no); }
+  </style>
+
+  <!-- Firebase Modular SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    // 1. REPLACE WITH YOUR FIREBASE CONFIG
+    const firebaseConfig = {
+    apiKey: "AIzaSyCM1swZ54PUEoq3KhUJkgwFCtUuk9nGoWo",
+    authDomain: "are-u-going-tomorrow.firebaseapp.com",
+    projectId: "are-u-going-tomorrow",
+    storageBucket: "are-u-going-tomorrow.firebasestorage.app",
+    messagingSenderId: "752783441483",
+    appId: "1:752783441483:web:fe92390d36c919883f57ce"
+  };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // Helper: Get tomorrow's date string (YYYY-MM-DD)
+    function getTomorrowDateString() {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      return tomorrow.toISOString().split('T')[0];
+    }
+
+    const targetDate = getTomorrowDateString();
+    document.getElementById('target-date-display').textContent = `Status for Tomorrow: ${targetDate}`;
+
+    // Restore saved Name/USN from browser storage
+    const savedName = localStorage.getItem('student_name') || '';
+    const savedUsn = localStorage.getItem('student_usn') || '';
+    document.getElementById('name').value = savedName;
+    document.getElementById('usn').value = savedUsn;
+
+    // 2. Submit / Update Status
+    window.submitStatus = async function(status) {
+      const name = document.getElementById('name').value.trim();
+      const usn = document.getElementById('usn').value.trim().toUpperCase();
+
+      if (!name || !usn) {
+        alert("Please enter both Name and USN.");
+        return;
+      }
+
+      // Save credentials locally for next time
+      localStorage.setItem('student_name', name);
+      localStorage.setItem('student_usn', usn);
+
+      // Save to Firestore under the date-specific collection
+      try {
+        const docRef = doc(db, "attendance", targetDate, "responses", usn);
+        await setDoc(docRef, {
+          name: name,
+          usn: usn,
+          status: status,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (err) {
+        console.error("Error saving status:", err);
+        alert("Failed to save status. Check console.");
+      }
+    };
+
+    // 3. Real-time Listener (Listens to responses for tomorrow)
+    const responsesRef = collection(db, "attendance", targetDate, "responses");
+    onSnapshot(responsesRef, (snapshot) => {
+      let yesCount = 0;
+      let noCount = 0;
+      const tableBody = document.getElementById('attendance-list');
+      tableBody.innerHTML = "";
+
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        if (data.status === 'YES') yesCount++;
+        if (data.status === 'NO') noCount++;
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${data.name}</td>
+          <td>${data.usn}</td>
+          <td>
+            <span class="badge ${data.status === 'YES' ? 'badge-yes' : 'badge-no'}">
+              ${data.status === 'YES' ? '🟢 Going' : '🔴 Skipping'}
+            </span>
+          </td>
+        `;
+        tableBody.appendChild(row);
+      });
+
+      document.getElementById('count-yes').textContent = yesCount;
+      document.getElementById('count-no').textContent = noCount;
+    });
+  </script>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>College Attendance Check</h1>
+      <p>Decide whether to attend tomorrow's classes</p>
+      <div id="target-date-display" class="date-badge">Loading date...</div>
+    </header>
+
+    <!-- My Status Card -->
+    <div class="card">
+      <h2>Mark Your Status</h2>
+      <div class="form-group">
+        <label for="name">Full Name</label>
+        <input type="text" id="name" placeholder="e.g. Rahul Sharma">
+      </div>
+      <div class="form-group">
+        <label for="usn">USN</label>
+        <input type="text" id="usn" placeholder="e.g. 1MS21CS001">
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-yes" onclick="submitStatus('YES')">🟢 I'm Coming</button>
+        <button class="btn btn-no" onclick="submitStatus('NO')">🔴 Skipping</button>
+      </div>
+    </div>
+
+    <!-- Live Roll Call Card -->
+    <div class="card">
+      <h2>Class Status Summary</h2>
+      <div class="stats">
+        <div class="stat-box yes">
+          <div id="count-yes" class="stat-number">0</div>
+          <div>Attending</div>
+        </div>
+        <div class="stat-box no">
+          <div id="count-no" class="stat-number">0</div>
+          <div>Skipping</div>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>USN</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="attendance-list">
+          <!-- Real-time data will render here -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</body>
+</html>
