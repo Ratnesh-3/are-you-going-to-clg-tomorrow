@@ -350,6 +350,7 @@
     }
 
     const targetDate = getTomorrowDateString();
+<<<<<<< HEAD
     const targetDateDisplay = document.getElementById('target-date-display');
     const actionMessage = document.getElementById('action-message');
     const yesButton = document.getElementById('yes-button');
@@ -370,6 +371,9 @@
       yesButton.disabled = disabled;
       noButton.disabled = disabled;
     }
+=======
+    document.getElementById('target-date-display').textContent = `Status for Tomorrow: ${targetDate}`;
+>>>>>>> fce6f72a29276c2cfa4cee10bdcae29e9aef7f65
 
     // Restore saved Name/USN from browser storage
     const savedName = localStorage.getItem('student_name') || '';
@@ -383,6 +387,7 @@
       const usn = document.getElementById('usn').value.trim().toUpperCase();
 
       if (!name || !usn) {
+<<<<<<< HEAD
         showStatusMessage('Please enter both Name and USN.', 'error');
         return;
       }
@@ -411,6 +416,28 @@
         showStatusMessage('Unable to save status. Please try again later.', 'error');
       } finally {
         setButtonsDisabled(false);
+=======
+        alert("Please enter both Name and USN.");
+        return;
+      }
+
+      // Save credentials locally for next time
+      localStorage.setItem('student_name', name);
+      localStorage.setItem('student_usn', usn);
+
+      // Save to Firestore under the date-specific collection
+      try {
+        const docRef = doc(db, "attendance", targetDate, "responses", usn);
+        await setDoc(docRef, {
+          name: name,
+          usn: usn,
+          status: status,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (err) {
+        console.error("Error saving status:", err);
+        alert("Failed to save status. Check console.");
+>>>>>>> fce6f72a29276c2cfa4cee10bdcae29e9aef7f65
       }
     };
 
@@ -457,6 +484,7 @@
     <!-- My Status Card -->
     <div class="card">
       <h2>Mark Your Status</h2>
+<<<<<<< HEAD
       <div class="form-grid">
         <div class="form-group">
           <label for="name">Full Name</label>
@@ -473,6 +501,20 @@
       </div>
       <div id="action-message" class="message"></div>
       <p class="hint">Your choice updates instantly for tomorrow's class roll call. Your name and USN are stored only in your browser for faster check-in.</p>
+=======
+      <div class="form-group">
+        <label for="name">Full Name</label>
+        <input type="text" id="name" placeholder="e.g. Rahul Sharma">
+      </div>
+      <div class="form-group">
+        <label for="usn">USN</label>
+        <input type="text" id="usn" placeholder="e.g. 1MS21CS001">
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-yes" onclick="submitStatus('YES')">🟢 I'm Coming</button>
+        <button class="btn btn-no" onclick="submitStatus('NO')">🔴 Skipping</button>
+      </div>
+>>>>>>> fce6f72a29276c2cfa4cee10bdcae29e9aef7f65
     </div>
 
     <!-- Live Roll Call Card -->
