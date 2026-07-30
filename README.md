@@ -43,22 +43,8 @@ This repository contains a single-page HTML app (index.html) that uses the Fireb
 
 - Date selection: currently the app always targets tomorrow. You can change `getTomorrowDateString()` or replace it with a UI date-picker to allow arbitrary dates.
 - Status labels and badges are inlined in `index.html` CSS — modify colors and text as needed.
-- To avoid exposing your Firebase API key and project ID in the client, proxy writes through a small backend (for example a Cloud Function) that enforces additional validation.
 
 ## Troubleshooting
 
 - If the attendance list doesn't update, open DevTools console for Firestore or network errors.
 - Ensure your Firebase project ID and API key are correct and Firestore is enabled.
-
-## License
-
-MIT — add a LICENSE file if you plan to publish this project.
-
----
-
-If you'd like, I can also:
-- Add a CONTRIBUTING section and a sample Firestore security rules file;
-- Add a date-picker to select an arbitrary date;
-- Move Firebase initialization into a separate config file and add environment tips.
-
-Tell me which of these you'd like and I'll make the changes.
